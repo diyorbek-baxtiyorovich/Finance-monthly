@@ -34,6 +34,19 @@ export const startApplication = async (): Promise<void> => {
     void shutdown("SIGTERM");
   });
 
+  await bot.api.setMyShortDescription(
+    "Kirim, xarajat, qarz va balansni boshqaruvchi shaxsiy moliyaviy yordamchi.",
+  );
+
+  await bot.api.setMyDescription(
+    `💼 Shaxsiy moliyangizni bir joyda boshqaring.\n\n` +
+      `💰 Kirimlarni saqlang\n` +
+      `💸 Xarajatlarni nazorat qiling\n` +
+      `🤝 Qarzlarni boshqaring\n` +
+      `📊 Hisobot va balansni kuzating\n\n` +
+      `Boshlash uchun START tugmasini bosing.`,
+  );
+
   await bot.api.setMyCommands([
     {
       command: "start",
