@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum DebtType {
+  GIVEN
+  TAKEN
+}
+
+enum DebtStatus {
+  OPEN
+  CLOSED
+}
+
+model User {
+  id         Int     @id @default(autoincrement())
+  telegramId BigInt  @unique
+  firstName  String?
+  username   String?
+
+  transactions Transaction[]
+  debts        Debt[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Transaction {
+  id          Int             @id @default(autoincrement())
+  type        TransactionType
+  amount      Int
+  description String
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  @@index([userId, createdAt])
+  @@index([userId, deletedAt])
+}
+
+model Debt {
+  id              Int        @id @default(autoincrement())
+  type            DebtType
+  status          DebtStatus @default(OPEN)
+  personName      String
+  amount          Int
+  remainingAmount Int
+  description     String?
+  closedAt        DateTime?
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  payments DebtPayment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([userId, createdAt])
+}
+
+model DebtPayment {
+  id     Int @id @default(autoincrement())
+  amount Int
+
+  debtId Int
+  debt   Debt @relation(fields: [debtId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([debtId, createdAt])
+}
