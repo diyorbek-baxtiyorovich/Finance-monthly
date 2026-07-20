@@ -1,6 +1,7 @@
 import { startApplication } from "./app.js";
+import { logger } from "./utils/logger.js";
 
 startApplication().catch((error: unknown) => {
-  console.error("Ilovani ishga tushirishda xatolik yuz berdi:", error);
+  logger.error("application.start.failed", error);
   process.exit(1);
 });

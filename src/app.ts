@@ -1,15 +1,18 @@
 import { registerBotHandlers } from "./bot/register-bot-handlers.js";
 import { authMiddleware } from "./bot/middlewares/auth.middleware.js";
+import { requestLoggerMiddleware } from "./bot/middlewares/request-logger.middleware.js";
 import { userMiddleware } from "./bot/middlewares/user.middleware.js";
 import { sessionMiddleware } from "./bot/sessions/session.middleware.js";
 import { bot } from "./config/bot.config.js";
 import { prisma } from "./database/prisma.js";
+import { logger } from "./utils/logger.js";
 
 export const startApplication = async (): Promise<void> => {
   await prisma.$connect();
 
-  console.log("SQLite bazasiga ulanish muvaffaqiyatli");
+  logger.info("database.connected", { provider: "sqlite" });
 
+  bot.use(requestLoggerMiddleware);
   bot.use(authMiddleware);
   bot.use(userMiddleware);
   bot.use(sessionMiddleware);
@@ -17,11 +20,14 @@ export const startApplication = async (): Promise<void> => {
   registerBotHandlers(bot);
 
   bot.catch((error) => {
-    console.error("Bot ishlashida xatolik yuz berdi:", error.error);
+    logger.error("bot.handler.failed", error.error, {
+      updateId: error.ctx.update.update_id,
+      userId: error.ctx.from?.id,
+    });
   });
 
   const shutdown = async (signal: string): Promise<void> => {
-    console.log(`${signal} qabul qilindi. Bot to‘xtatilmoqda...`);
+    logger.info("application.stopping", { signal });
     await bot.stop();
     await prisma.$disconnect();
   };
@@ -68,10 +74,11 @@ export const startApplication = async (): Promise<void> => {
 
   await bot.start({
     onStart: (botInfo) => {
-      console.log("--------------------------------");
-      console.log(`Bot ishga tushdi: @${botInfo.username}`);
-      console.log("Bot barcha foydalanuvchilar uchun ochiq");
-      console.log("--------------------------------");
+      logger.info("application.started", {
+        botId: botInfo.id,
+        username: botInfo.username,
+        access: "public-private-chat",
+      });
     },
   });
 };
